@@ -54,7 +54,7 @@ trait UnsupportedContextMethods
         throw new LogicException($this->unsupported(__FUNCTION__));
     }
 
-    public function runAsync(string $name, callable $action): DurableFuture
+    public function runAsync(string $name, callable $action, ?RunOptions $options = null): DurableFuture
     {
         throw new LogicException($this->unsupported(__FUNCTION__));
     }

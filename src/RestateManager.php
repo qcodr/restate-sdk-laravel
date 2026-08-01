@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Qcodr\Restate\Laravel;
 
 use Illuminate\Contracts\Container\Container;
+use InvalidArgumentException;
 use Qcodr\Restate\Laravel\Client\RestateClient;
 use Qcodr\Restate\Laravel\Discovery\ServiceScanner;
 use Qcodr\Restate\Laravel\Logging\RestateLogger;
 use Qcodr\Restate\Sdk\Endpoint\Endpoint;
 use Qcodr\Restate\Sdk\Endpoint\ProtocolMode;
 use Qcodr\Restate\Sdk\Endpoint\RequestProcessor;
+use Qcodr\Restate\Sdk\Server\ServerLimits;
 
 /**
  * Builds the Restate {@see Endpoint} from the package configuration and the Laravel
@@ -27,6 +29,18 @@ final class RestateManager
      * Default Restate ingress base URL — a local runtime's HTTP ingress on its standard port.
      */
     private const DEFAULT_INGRESS_URL = 'http://localhost:8080';
+
+    /**
+     * The `restate.server.limits` keys forwarded to {@see ServerLimits}, named exactly as
+     * its constructor parameters so they can be spread as named arguments.
+     */
+    private const SERVER_LIMIT_KEYS = [
+        'connectionLimit',
+        'connectionLimitPerIp',
+        'concurrencyLimit',
+        'streamIdleTimeoutSeconds',
+        'connectionIdleTimeoutSeconds',
+    ];
 
     private ?Endpoint $endpoint = null;
 
@@ -187,5 +201,44 @@ final class RestateManager
             'port' => \is_int($port) ? $port : (int) (\is_numeric($port) ? $port : 9080),
             'workers' => \is_int($workers) ? $workers : (int) (\is_numeric($workers) ? $workers : 1),
         ];
+    }
+
+    /**
+     * The amphp connection / concurrency / idle ceilings for `restate:serve`, or null when
+     * none is configured so the SDK's own defaults — tuned for the Restate runtime as the
+     * only peer — apply.
+     *
+     * Only the keys actually set are forwarded as named arguments, so tightening one
+     * ceiling never pins the rest to values copied out of the SDK and left to drift. The
+     * SDK validates each value is positive and names the offending field.
+     */
+    public function serverLimits(): ?ServerLimits
+    {
+        $server = $this->config['server'] ?? [];
+        $limits = \is_array($server) ? ($server['limits'] ?? []) : [];
+
+        if (!\is_array($limits)) {
+            return null;
+        }
+
+        $overrides = [];
+
+        foreach (self::SERVER_LIMIT_KEYS as $key) {
+            $value = $limits[$key] ?? null;
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            if (!\is_int($value) && !(\is_string($value) && \preg_match('/^-?\d+$/', $value) === 1)) {
+                throw new InvalidArgumentException(
+                    "restate.server.limits.{$key} must be an integer, got " . \get_debug_type($value),
+                );
+            }
+
+            $overrides[$key] = (int) $value;
+        }
+
+        return $overrides === [] ? null : new ServerLimits(...$overrides);
     }
 }

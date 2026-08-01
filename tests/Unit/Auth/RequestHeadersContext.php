@@ -65,7 +65,7 @@ final class RequestHeadersContext implements Context
         throw $this->unsupported(__FUNCTION__);
     }
 
-    public function runAsync(string $name, callable $action): DurableFuture
+    public function runAsync(string $name, callable $action, ?RunOptions $options = null): DurableFuture
     {
         throw $this->unsupported(__FUNCTION__);
     }

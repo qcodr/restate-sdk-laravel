@@ -85,7 +85,7 @@ final class FakeContext implements Context
 
     // --- distributed primitives the in-memory double intentionally rejects ----
 
-    public function runAsync(string $name, callable $action): DurableFuture
+    public function runAsync(string $name, callable $action, ?RunOptions $options = null): DurableFuture
     {
         throw $this->unsupported(__FUNCTION__);
     }
