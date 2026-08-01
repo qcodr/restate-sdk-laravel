@@ -49,8 +49,11 @@ final class ServeCommand extends Command
 
         $this->info("Serving Restate endpoint (amphp bidi) on http://{$host}:{$port}");
 
-        (new AmpStreamingServer($manager->endpoint(), logger: app(RestateLogger::class)))
-            ->listen($host, $port, $workers);
+        (new AmpStreamingServer(
+            $manager->endpoint(),
+            logger: app(RestateLogger::class),
+            limits: $manager->serverLimits(),
+        ))->listen($host, $port, $workers);
 
         return self::SUCCESS;
     }

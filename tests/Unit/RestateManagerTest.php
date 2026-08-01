@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Qcodr\Restate\Laravel\Tests\Unit;
 
 use Illuminate\Container\Container;
+use InvalidArgumentException;
 use Qcodr\Restate\Laravel\RestateManager;
 use Qcodr\Restate\Laravel\Tests\Discovery\Fixtures\FixtureObject;
 use Qcodr\Restate\Laravel\Tests\Discovery\Fixtures\FixtureService;
 use Qcodr\Restate\Laravel\Tests\Support\GreeterService;
 use Qcodr\Restate\Laravel\Tests\TestCase;
 use Qcodr\Restate\Sdk\Endpoint\RequestProcessor;
+use Qcodr\Restate\Sdk\Server\ServerLimits;
+use RuntimeException;
 
 final class RestateManagerTest extends TestCase
 {
@@ -162,6 +165,85 @@ final class RestateManagerTest extends TestCase
         ]);
 
         self::assertSame(['host' => '0.0.0.0', 'port' => 9080, 'workers' => 1], $manager->serverConfig());
+    }
+
+    public function testServerLimitsIsNullWhenNothingIsConfigured(): void
+    {
+        // Null, not a default-constructed ServerLimits: the SDK owns the defaults, so the
+        // package must not pin them by handing over a fully populated object.
+        self::assertNull((new RestateManager(new Container(), []))->serverLimits());
+        self::assertNull((new RestateManager(new Container(), [
+            'server' => ['limits' => []],
+        ]))->serverLimits());
+    }
+
+    public function testServerLimitsIgnoresUnsetKeysAndKeepsSdkDefaultsForThem(): void
+    {
+        $limits = (new RestateManager(new Container(), [
+            'server' => ['limits' => ['connectionLimitPerIp' => 25, 'streamIdleTimeoutSeconds' => null]],
+        ]))->serverLimits();
+
+        self::assertNotNull($limits);
+        self::assertSame(25, $limits->connectionLimitPerIp);
+        self::assertSame((new ServerLimits())->streamIdleTimeoutSeconds, $limits->streamIdleTimeoutSeconds);
+        self::assertSame((new ServerLimits())->connectionLimit, $limits->connectionLimit);
+    }
+
+    public function testServerLimitsCoercesNumericStringsFromTheEnvironment(): void
+    {
+        // env() hands back strings, so '50' must reach ServerLimits as an int.
+        $limits = (new RestateManager(new Container(), [
+            'server' => ['limits' => [
+                'connectionLimit' => '50',
+                'connectionLimitPerIp' => '10',
+                'concurrencyLimit' => '20',
+                'streamIdleTimeoutSeconds' => '30',
+                'connectionIdleTimeoutSeconds' => '60',
+            ]],
+        ]))->serverLimits();
+
+        self::assertNotNull($limits);
+        self::assertSame(50, $limits->connectionLimit);
+        self::assertSame(10, $limits->connectionLimitPerIp);
+        self::assertSame(20, $limits->concurrencyLimit);
+        self::assertSame(30, $limits->streamIdleTimeoutSeconds);
+        self::assertSame(60, $limits->connectionIdleTimeoutSeconds);
+    }
+
+    public function testServerLimitsTreatsAnEmptyStringAsUnset(): void
+    {
+        // An unset env var read through a config default can surface as ''; that must mean
+        // "keep the SDK default", not (int) '' === 0, which ServerLimits would reject.
+        self::assertNull((new RestateManager(new Container(), [
+            'server' => ['limits' => ['connectionLimit' => '']],
+        ]))->serverLimits());
+    }
+
+    public function testServerLimitsRejectsNonIntegerValues(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('restate.server.limits.connectionLimit must be an integer, got string');
+
+        (new RestateManager(new Container(), [
+            'server' => ['limits' => ['connectionLimit' => 'lots']],
+        ]))->serverLimits();
+    }
+
+    public function testServerLimitsRejectsNonPositiveValuesViaTheSdk(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('ServerLimits::$concurrencyLimit must be positive, got 0');
+
+        (new RestateManager(new Container(), [
+            'server' => ['limits' => ['concurrencyLimit' => 0]],
+        ]))->serverLimits();
+    }
+
+    public function testServerLimitsIgnoresANonArrayLimitsKey(): void
+    {
+        self::assertNull((new RestateManager(new Container(), [
+            'server' => ['limits' => 'nope'],
+        ]))->serverLimits());
     }
 
     public function testIngressConfigDefaultsToLocalRuntimeWithoutToken(): void

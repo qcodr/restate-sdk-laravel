@@ -153,6 +153,7 @@ jobs, listeners, idempotency, delayed send, error handling — in
 | `identity_key` | `publickeyv1_...` to verify request signatures (needs `ext-sodium`) |
 | `ingress.{url,token}` | Restate ingress base URL + optional Bearer token for the `RestateClient` (the caller side) |
 | `server.{host,port,workers}` | `restate:serve` bind settings (`workers: 0` = one per CPU) |
+| `server.limits` | amphp connection / concurrency / idle ceilings for `restate:serve`; each key left unset keeps the SDK default, which assumes the runtime is the only peer — tighten them if the endpoint is reachable more widely |
 
 ## Artisan
 

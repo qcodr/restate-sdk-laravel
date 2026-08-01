@@ -89,11 +89,25 @@ return [
     | in-app HTTP route. `workers` > 1 pre-forks that many processes (needs
     | ext-pcntl); 0 auto-detects the CPU count.
     |
+    | `limits` overrides the amphp connection / concurrency / idle ceilings. Each
+    | key left null keeps the SDK default, which assumes the Restate runtime is the
+    | only peer: one long-lived connection per in-flight invocation, all from the
+    | same IP, parked idle for as long as the handler awaits. Tighten these if the
+    | endpoint is reachable beyond your runtime — at the default per-IP ceiling an
+    | exposed endpoint can be held at many idle connections for an hour each.
+    |
     */
     'server' => [
         'host' => env('RESTATE_HOST', '0.0.0.0'),
         'port' => (int) env('RESTATE_PORT', 9080),
         'workers' => (int) env('RESTATE_WORKERS', 1),
+        'limits' => [
+            'connectionLimit' => env('RESTATE_CONNECTION_LIMIT'),
+            'connectionLimitPerIp' => env('RESTATE_CONNECTION_LIMIT_PER_IP'),
+            'concurrencyLimit' => env('RESTATE_CONCURRENCY_LIMIT'),
+            'streamIdleTimeoutSeconds' => env('RESTATE_STREAM_IDLE_TIMEOUT'),
+            'connectionIdleTimeoutSeconds' => env('RESTATE_CONNECTION_IDLE_TIMEOUT'),
+        ],
     ],
 
     /*
