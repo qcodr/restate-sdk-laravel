@@ -160,6 +160,11 @@ exactly `['reserve-inventory', 'release-inventory']`, that stock returned to its
 level, that shipping never ran, and that a `TerminalException` surfaced. See
 `tests/Unit/Examples/Saga/SagaOrchestrationTest.php` and the `FakeWorkflowContext` in
 `tests/Examples/Saga/`.
+
+A fake implements the SDK interface, so its method signatures have to track the SDK's: a
+handler-facing method that gains an optional parameter upstream is a fatal error in your
+fake until you widen it too. SDK v0.3 did exactly that to `runAsync()`, which now reads
+`runAsync(string $name, callable $action, ?RunOptions $options = null)`.
 ```bash
 vendor/bin/phpunit --filter Saga
 ```
