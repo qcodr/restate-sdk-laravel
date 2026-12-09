@@ -13,7 +13,7 @@
 #   RESTATE_IMAGE=restatedev/restate:latest tests/e2e/run.sh
 #
 # Env:
-#   RESTATE_IMAGE  runtime image (bidi needs >= 1.7)   (compose default 1.7.0)
+#   RESTATE_IMAGE  runtime image (bidi needs >= 1.7)   (compose default 1.8.1)
 #   INGRESS        ingress base URL                     (default http://localhost:8080)
 #   ADMIN          admin base URL                       (default http://localhost:9070)
 #   KEEP_UP        1 = leave the stack running          (default 0)

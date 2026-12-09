@@ -2,13 +2,10 @@
 # app that hosts the package's services over bidirectional HTTP/2 (amphp). Driven by
 # tests/e2e/run.sh (make e2e).
 services:
-  # The Restate runtime. Bidirectional streaming needs >= 1.7. The experimental V7 flag makes
-  # the runtime offer service protocol V7 (the SDK's default), so the amphp host negotiates its
-  # best-tested protocol; the basic call/state/workflow handlers here also work on V6.
+  # The Restate runtime. Bidirectional streaming needs >= 1.7; from 1.8 the runtime negotiates
+  # service protocol V7 (the SDK's default) without the experimental flag 1.7 needed.
   restate:
-    image: ${RESTATE_IMAGE:-docker.io/restatedev/restate:1.7.0}
-    environment:
-      - RESTATE_EXPERIMENTAL_ENABLE_PROTOCOL_V7=true
+    image: ${RESTATE_IMAGE:-docker.io/restatedev/restate:1.8.1}
     ports:
       - "8080:8080"   # ingress
       - "9070:9070"   # admin
