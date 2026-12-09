@@ -54,9 +54,9 @@ in-app HTTP route disabled (config `path => null`).
 
 Bidirectional streaming (the SDK's default transport) needs a Restate runtime **>= 1.7**, and
 the runtime **>= 1.6** requires an **AVX2** host (it SIGILLs on older CPUs). The compose stack
-defaults to `docker.io/restatedev/restate:1.7.0` and enables the experimental V7 protocol flag
-so the amphp host negotiates the SDK's best-tested protocol; the basic call/state/workflow
-handlers here also run on the runtime's default V6. Override the image with `RESTATE_IMAGE`,
+defaults to `docker.io/restatedev/restate:1.8.1`, which negotiates service protocol V7 (the
+SDK's best-tested protocol) by default; on 1.7 that needed
+`RESTATE_EXPERIMENTAL_ENABLE_PROTOCOL_V7=true`. Override the image with `RESTATE_IMAGE`,
 e.g. `RESTATE_IMAGE=restatedev/restate:latest make e2e`.
 
 This harness is intentionally **outside** the package's unit suite, PHPStan, and Psalm gates —
